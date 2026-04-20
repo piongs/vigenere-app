@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VigenCrypt{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f5f6fa;
+            --surface: #ffffff;
+            --surface2: #f0f1f5;
+            --border: #e4e6ed;
+            --border-strong: #c9ccd8;
+            --accent: #4f46e5;
+            --accent-light: #eef2ff;
+            --accent-hover: #4338ca;
+            --accent2: #059669;
+            --accent2-light: #ecfdf5;
+            --accent3: #dc2626;
+            --accent3-light: #fef2f2;
+            --text: #111827;
+            --text-muted: #6b7280;
+            --text-light: #9ca3af;
+            --font: 'Plus Jakarta Sans', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.12);
+            --sidebar-w: 240px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:var(--bg); color:var(--text); font-family:var(--font); min-height:100vh; display:flex; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100;
+            box-shadow: var(--shadow-sm);
+        }
+        .sidebar-logo { padding: 22px 18px; border-bottom: 1px solid var(--border); }
+        .logo-row { display: flex; align-items: center; gap: 10px; }
+        .logo-icon {
+            width: 36px; height: 36px; background: var(--accent); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 18px;
+            box-shadow: 0 3px 10px rgba(79,70,229,0.3);
+        }
+        .logo-name { font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--text); }
+        .logo-sub { font-size: 10.5px; color: var(--text-light); margin-top: 6px; padding-left: 46px; letter-spacing: 0.05em; }
+
+        .sidebar-nav { flex:1; padding: 14px 12px; overflow-y: auto; }
+        .nav-label { font-size: 10px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.1em; padding: 6px 8px 8px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
+            text-decoration: none; color: var(--text-muted); font-size: 13.5px; font-weight: 500;
+            transition: all 0.15s; margin-bottom: 2px;
+        }
+        .nav-item:hover { background: var(--surface2); color: var(--text); }
+        .nav-item.active { background: var(--accent-light); color: var(--accent); font-weight: 600; }
+        .nav-item svg { flex-shrink: 0; opacity: 0.75; }
+        .nav-item.active svg { opacity: 1; }
+
+        .sidebar-footer { padding: 14px 12px; border-top: 1px solid var(--border); }
+        .user-card {
+            display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px;
+            background: var(--surface2); margin-bottom: 8px;
+        }
+        .user-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #818cf8);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700; color: white; flex-shrink: 0;
+        }
+        .user-name { font-size: 13px; font-weight: 600; }
+        .user-role { font-size: 11px; color: var(--text-light); }
+        .btn-logout {
+            display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%;
+            padding: 8px; border-radius: 8px; background: none; border: 1px solid var(--border);
+            color: var(--text-muted); font-family: var(--font); font-size: 13px; font-weight: 500;
+            cursor: pointer; transition: all 0.15s; text-decoration: none;
+        }
+        .btn-logout:hover { background: var(--accent3-light); border-color: #fca5a5; color: var(--accent3); }
+
+        /* MAIN */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+        .topbar {
+            padding: 16px 28px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--surface); box-shadow: var(--shadow-sm);
+        }
+        .page-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+        .page-subtitle { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+        .content { padding: 26px 28px; flex: 1; }
+
+        /* CARDS */
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; box-shadow: var(--shadow-sm); }
+        .card-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 16px; }
+
+        /* BUTTONS */
+        .btn {
+            display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 8px;
+            font-family: var(--font); font-size: 13.5px; font-weight: 600; cursor: pointer;
+            border: none; transition: all 0.15s; text-decoration: none; white-space: nowrap;
+        }
+        .btn-primary { background: var(--accent); color: white; box-shadow: 0 2px 8px rgba(79,70,229,0.25); }
+        .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 4px 14px rgba(79,70,229,0.35); transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-success { background: var(--accent2-light); color: var(--accent2); border: 1px solid #a7f3d0; }
+        .btn-success:hover { background: #d1fae5; }
+        .btn-danger { background: var(--accent3-light); color: var(--accent3); border: 1px solid #fca5a5; }
+        .btn-danger:hover { background: #fee2e2; }
+        .btn-ghost { background: none; color: var(--text-muted); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+        /* FORMS */
+        .form-group { margin-bottom: 18px; }
+        .form-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 7px; }
+        .form-input {
+            width: 100%; padding: 10px 14px; background: var(--surface); border: 1.5px solid var(--border);
+            border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 13.5px;
+            transition: all 0.15s; outline: none;
+        }
+        .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+        .form-input::placeholder { color: var(--text-light); }
+        .form-input.error { border-color: var(--accent3); box-shadow: 0 0 0 3px rgba(220,38,38,0.08); }
+        .form-hint { font-size: 11.5px; color: var(--text-light); margin-top: 5px; }
+
+        /* DROP ZONE */
+        .drop-zone {
+            border: 2px dashed var(--border-strong); border-radius: 10px; padding: 30px;
+            text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg); position: relative;
+        }
+        .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-light); }
+        .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+        .drop-icon { font-size: 30px; margin-bottom: 8px; }
+        .drop-text { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+        .drop-filename { font-size: 12.5px; color: var(--accent2); font-weight: 600; margin-top: 8px; }
+
+        /* BADGES */
+        .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .badge-enkripsi { background: var(--accent-light); color: var(--accent); }
+        .badge-dekripsi { background: var(--accent2-light); color: var(--accent2); }
+
+        /* STAT CARDS */
+        .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; box-shadow: var(--shadow-sm); }
+        .stat-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+        .stat-value { font-size: 34px; font-weight: 700; font-family: var(--font-mono); margin: 6px 0 3px; letter-spacing: -0.03em; }
+        .stat-desc { font-size: 12px; color: var(--text-light); }
+
+        /* TABLE */
+        .table { width: 100%; border-collapse: collapse; }
+        .table th {
+            font-size: 11px; font-weight: 700; color: var(--text-light); text-transform: uppercase;
+            letter-spacing: 0.08em; padding: 10px 14px; border-bottom: 1.5px solid var(--border);
+            text-align: left; background: var(--bg);
+        }
+        .table td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+        .table tr:last-child td { border-bottom: none; }
+        .table tbody tr:hover td { background: var(--bg); }
+
+        /* RESULT BOX */
+        .result-box {
+            background: var(--accent2-light); border: 1.5px solid #a7f3d0; border-radius: 10px;
+            padding: 16px 20px; display: none; align-items: center; justify-content: space-between;
+            gap: 16px; margin-top: 16px; animation: slideIn 0.3s ease;
+        }
+        .result-box.show { display: flex; }
+        @keyframes slideIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+        /* ALGO BOX */
+        .algo-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+        .algo-box .formula { color: var(--accent); font-size: 14px; font-weight: 600; }
+
+        /* TOAST */
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; padding: 13px 18px; border-radius: 10px;
+            font-size: 13.5px; font-weight: 500; z-index: 9999; display: flex; align-items: center; gap: 10px;
+            transform: translateY(80px); opacity: 0; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+            max-width: 380px; box-shadow: var(--shadow-lg);
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-success { background: white; border: 1.5px solid #a7f3d0; color: var(--accent2); }
+        .toast-error { background: white; border: 1.5px solid #fca5a5; color: var(--accent3); }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(17,24,39,0.4); backdrop-filter: blur(3px);
+            z-index: 500; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: all; }
+        .modal {
+            background: white; border-radius: 16px; padding: 28px; width: 420px; max-width: 92vw;
+            box-shadow: var(--shadow-lg); transform: scale(0.96); transition: transform 0.2s;
+        }
+        .modal-overlay.show .modal { transform: scale(1); }
+        .modal-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 16px; }
+        .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+        .modal-desc { font-size: 13.5px; color: var(--text-muted); line-height: 1.65; margin-bottom: 22px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+        /* SPINNER */
+        .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* GRID */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+        /* STEP */
+        .step-item { display: flex; gap: 12px; margin-bottom: 14px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+        .step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-light); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+    </style>
+    {% block extra_style %}{% endblock %}
+</head>
+<body>
+
+{% if session.get('username') %}
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-row">
+            <div class="logo-icon">🔐</div>
+            <div class="logo-name">VigenCrypt</div>
+        </div>
+        <div class="logo-sub">Vigenere Cipher System</div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">Menu Utama</div>
+        <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke-width="2"/></svg>
+            Dashboard
+        </a>
+        <a href="{{ url_for('enkripsi') }}" class="nav-item {% if request.endpoint=='enkripsi' %}active{% endif %}">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-width="2" stroke-linecap="round"/></svg>
+            Enkripsi File
+        </a>
+        <a href="{{ url_for('dekripsi') }}" class="nav-item {% if request.endpoint=='dekripsi' %}active{% endif %}">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 11V7a4 4 0 018 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" stroke-width="2" stroke-linecap="round"/></svg>
+            Dekripsi File
+        </a>
+        <a href="{{ url_for('riwayat') }}" class="nav-item {% if request.endpoint=='riwayat' %}active{% endif %}">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2" stroke-linecap="round"/></svg>
+            Riwayat
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar">{{ session['username'][0].upper() }}</div>
+            <div>
+                <div class="user-name">{{ session['username'] }}</div>
+                <div class="user-role">Administrator</div>
+            </div>
+        </div>
+        <a href="{{ url_for('logout') }}" class="btn-logout">
+            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-width="2" stroke-linecap="round"/></svg>
+            Keluar
+        </a>
+    </div>
+</aside>
+
+<main class="main">
+    <div class="topbar">
+        <div>
+            <div class="page-title">{% block page_title %}Dashboard{% endblock %}</div>
+            <div class="page-subtitle">{% block page_subtitle %}{% endblock %}</div>
+        </div>
+        {% block topbar_right %}{% endblock %}
+    </div>
+    <div class="content">{% block content %}{% endblock %}</div>
+</main>
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.className = `toast toast-${type} show`;
+    t.innerHTML = `<span>${type==='success'?'✓':'✕'}</span> ${msg}`;
+    setTimeout(() => t.classList.remove('show'), 4500);
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

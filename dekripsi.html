@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Dekripsi — VigenCrypt{% endblock %}
+{% block page_title %}Dekripsi File Excel{% endblock %}
+{% block page_subtitle %}Kembalikan file terenkripsi ke bentuk data asli menggunakan kunci yang benar{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <!-- FORM DEKRIPSI -->
+    <div>
+        <div class="card">
+            <div class="card-title">Upload & Dekripsi</div>
+
+            <div class="form-group">
+                <label class="form-label">File Excel Terenkripsi (.xlsx)</label>
+                <div class="drop-zone" id="dropZone" style="border-color:#a7f3d0;">
+                    <input type="file" id="fileInput" accept=".xlsx,.xls">
+                    <div class="drop-icon">🔐</div>
+                    <div class="drop-text">Drag & drop file hasil enkripsi di sini<br><span style="color:var(--accent2);font-weight:600;">atau klik untuk memilih</span></div>
+                    <div class="drop-filename" id="fileName"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Kunci Dekripsi</label>
+                <div style="position:relative;">
+                    <input type="password" id="keyInput" class="form-input" placeholder="Masukkan kunci yang sama saat enkripsi..." style="padding-right:44px;">
+                    <button type="button" onclick="toggleKey()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-light);font-size:15px;line-height:1;">👁</button>
+                </div>
+                <div class="form-hint" style="color:#d97706;">⚠ Kunci harus <strong>sama persis</strong> dengan yang digunakan saat enkripsi</div>
+            </div>
+
+            <button class="btn" id="btnDekripsi" onclick="doDekripsi()"
+                style="width:100%;justify-content:center;padding:11px;background:var(--accent2);color:white;box-shadow:0 2px 8px rgba(5,150,105,0.25);">
+                <span id="btnText">🔓 Dekripsi Sekarang</span>
+            </button>
+
+            <!-- Hasil sukses -->
+            <div class="result-box" id="resultBox">
+                <div>
+                    <div style="font-size:13.5px;font-weight:700;color:var(--accent2);">✓ Dekripsi Berhasil!</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:3px;" id="resultFilename"></div>
+                </div>
+                <a id="downloadLink" href="#" class="btn btn-success">↓ Unduh File</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- INFO PANEL -->
+    <div>
+        <div class="card" style="margin-bottom:16px;">
+            <div class="card-title">Cara Kerja</div>
+            <div class="step-item"><div class="step-num">1</div><div>Upload file Excel yang sudah dienkripsi sebelumnya</div></div>
+            <div class="step-item"><div class="step-num">2</div><div>Masukkan kunci yang <strong>sama persis</strong> dengan saat enkripsi</div></div>
+            <div class="step-item"><div class="step-num">3</div><div>Sistem otomatis memverifikasi kunci — jika salah, proses dihentikan</div></div>
+            <div class="step-item" style="margin-bottom:0;"><div class="step-num">4</div><div>Data dikembalikan ke bentuk asli dan siap diunduh</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+            <div class="card-title">Formula Dekripsi</div>
+            <div class="algo-box">
+                <div>Formula: <span class="formula">Pi = (Ci - Ki) mod 94</span></div>
+                <div style="margin-top:10px;color:var(--text-light);font-size:11px;line-height:1.8;">
+                    Ci = index karakter ciphertext<br>
+                    Ki = index karakter kunci<br>
+                    Pi = karakter plaintext hasil dekripsi
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="border-color:#fca5a5;">
+            <div style="display:flex;align-items:flex-start;gap:12px;">
+                <div style="font-size:20px;flex-shrink:0;">⚠️</div>
+                <div>
+                    <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:5px;">Kunci Salah = Gagal Dekripsi</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">
+                        Jika kunci berbeda dengan yang digunakan saat enkripsi, sistem akan <strong>menolak proses</strong> dan 
+                        tidak menghasilkan file apapun. Ini membuktikan sifat simetris algoritma Vigenere Cipher.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: KUNCI SALAH -->
+<div class="modal-overlay" id="modalKunciSalah">
+    <div class="modal">
+        <div class="modal-icon" style="background:var(--accent3-light);">🔑</div>
+        <div class="modal-title" style="color:var(--accent3);">Kunci Dekripsi Salah!</div>
+        <div class="modal-desc">
+            Kunci yang Anda masukkan <strong>tidak sesuai</strong> dengan kunci yang digunakan saat enkripsi file ini.<br><br>
+            Tidak ada file yang dihasilkan. Silakan periksa kembali kunci enkripsi yang benar dan coba lagi.
+        </div>
+        <div style="background:var(--accent3-light);border-radius:8px;padding:12px 14px;margin-bottom:22px;font-size:13px;color:var(--accent3);">
+            💡 <strong>Tips:</strong> Pastikan penulisan kunci persis sama — termasuk huruf besar/kecil dan simbol.
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-danger" onclick="tutupModal()" style="padding:10px 24px;">Coba Lagi</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('drag-over');
+    fileInput.files = e.dataTransfer.files; updateFileName();
+});
+fileInput.addEventListener('change', updateFileName);
+
+function updateFileName() {
+    const f = fileInput.files[0];
+    document.getElementById('fileName').textContent = f ? `📄 ${f.name}` : '';
+}
+
+function toggleKey() {
+    const i = document.getElementById('keyInput');
+    i.type = i.type === 'password' ? 'text' : 'password';
+}
+
+function bukkaModal() { document.getElementById('modalKunciSalah').classList.add('show'); }
+function tutupModal() {
+    document.getElementById('modalKunciSalah').classList.remove('show');
+    // Shake animasi pada input kunci
+    const ki = document.getElementById('keyInput');
+    ki.classList.add('error');
+    ki.focus(); ki.select();
+    setTimeout(() => ki.classList.remove('error'), 2500);
+}
+
+// Tutup modal klik di luar
+document.getElementById('modalKunciSalah').addEventListener('click', function(e) {
+    if (e.target === this) tutupModal();
+});
+
+async function doDekripsi() {
+    const file = fileInput.files[0];
+    const key = document.getElementById('keyInput').value;
+    if (!file) { showToast('Pilih file terlebih dahulu!', 'error'); return; }
+    if (!key) { showToast('Kunci tidak boleh kosong!', 'error'); return; }
+
+    const btn = document.getElementById('btnDekripsi');
+    btn.disabled = true;
+    document.getElementById('btnText').innerHTML = '<div class="spinner" style="border-top-color:white;"></div> Memverifikasi...';
+    document.getElementById('resultBox').classList.remove('show');
+
+    const fd = new FormData();
+    fd.append('file', file); fd.append('key', key);
+
+    try {
+        const res = await fetch('/dekripsi', { method: 'POST', body: fd });
+        const data = await res.json();
+
+        if (data.success) {
+            showToast('Dekripsi berhasil! File siap diunduh.', 'success');
+            document.getElementById('resultFilename').textContent = `File: dekripsi_${file.name}`;
+            document.getElementById('downloadLink').href = data.download;
+            document.getElementById('resultBox').classList.add('show');
+        } else if (data.wrong_key) {
+            // Tampilkan modal peringatan kunci salah
+            bukkaModal();
+        } else {
+            showToast(data.message, 'error');
+        }
+    } catch(e) { showToast('Terjadi kesalahan. Coba lagi.', 'error'); }
+
+    btn.disabled = false;
+    document.getElementById('btnText').innerHTML = '🔓 Dekripsi Sekarang';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — VigenCrypt{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Selamat datang, {{ username }}! {% endblock %}
+
+{% block content %}
+<div class="grid-3" style="margin-bottom:22px;">
+    <div class="stat-card">
+        <div class="stat-label">Total Proses</div>
+        <div class="stat-value" style="color:var(--accent);">{{ total }}</div>
+        <div class="stat-desc">Semua aktivitas enkripsi & dekripsi</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Enkripsi</div>
+        <div class="stat-value" style="color:#4f46e5;">{{ total_enkripsi }}</div>
+        <div class="stat-desc">File berhasil dienkripsi</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Dekripsi</div>
+        <div class="stat-value" style="color:var(--accent2);">{{ total_dekripsi }}</div>
+        <div class="stat-desc">File berhasil didekripsi</div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:22px;">
+    <a href="{{ url_for('enkripsi') }}" style="text-decoration:none;">
+        <div class="card" style="border-color:#c7d2fe; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:18px;"
+             onmouseover="this.style.borderColor='var(--accent)'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(79,70,229,0.12)'"
+             onmouseout="this.style.borderColor='#c7d2fe'; this.style.transform='none'; this.style.boxShadow='var(--shadow-sm)'">
+            <div style="width:46px;height:46px;border-radius:12px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;">🔒</div>
+            <div style="flex:1;">
+                <div style="font-size:15px;font-weight:700;color:var(--text);">Enkripsi File Excel</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">Amankan data dengan Vigenere Cipher</div>
+            </div>
+            <svg width="16" height="16" fill="none" stroke="var(--text-light)" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+    </a>
+    <a href="{{ url_for('dekripsi') }}" style="text-decoration:none;">
+        <div class="card" style="border-color:#a7f3d0; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:18px;"
+             onmouseover="this.style.borderColor='var(--accent2)'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(5,150,105,0.1)'"
+             onmouseout="this.style.borderColor='#a7f3d0'; this.style.transform='none'; this.style.boxShadow='var(--shadow-sm)'">
+            <div style="width:46px;height:46px;border-radius:12px;background:var(--accent2-light);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;">🔓</div>
+            <div style="flex:1;">
+                <div style="font-size:15px;font-weight:700;color:var(--text);">Dekripsi File Excel</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">Kembalikan file ke bentuk asli</div>
+            </div>
+            <svg width="16" height="16" fill="none" stroke="var(--text-light)" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+    </a>
+</div>
+
+<div class="card" style="margin-bottom:22px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div class="card-title" style="margin-bottom:0;">Riwayat Terbaru</div>
+        <a href="{{ url_for('riwayat') }}" style="font-size:12.5px;color:var(--accent);text-decoration:none;font-weight:600;">Lihat semua →</a>
+    </div>
+    {% if history %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Waktu</th><th>Mode</th><th>File</th><th>User</th><th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in history %}
+            <tr>
+                <td style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">{{ h.waktu }}</td>
+                <td><span class="badge badge-{{ h.mode }}">{{ h.mode }}</span></td>
+                <td style="color:var(--text);font-weight:500;">{{ h.filename }}</td>
+                <td style="color:var(--text-muted);">{{ h.user }}</td>
+                <td>
+                    <a href="{{ url_for('download', filename=h.output) }}" class="btn btn-success" style="padding:5px 12px;font-size:12px;">↓ Unduh</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:40px;color:var(--text-muted);">
+        <div style="font-size:36px;margin-bottom:10px;">📂</div>
+        <div style="font-weight:600;color:var(--text);margin-bottom:4px;">Belum Ada Aktivitas</div>
+        <div style="font-size:13px;">Mulai dengan mengenkripsi file Excel pertama Anda</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-title">Tentang Algoritma</div>
+    <p style="font-size:13.5px;color:var(--text-muted);line-height:1.7;margin-bottom:14px;">
+        Aplikasi ini mengimplementasikan <strong style="color:var(--text);">Vigenere Cipher</strong> yang dimodifikasi 
+        dengan <strong style="color:var(--accent);">94 karakter</strong> (huruf, angka, simbol).
+        Algoritma simetris ini menggunakan kunci yang sama untuk enkripsi dan dekripsi.
+    </p>
+    <div class="algo-box">
+        <div>Enkripsi: <span class="formula">Ci = (Pi + Ki) mod 94</span></div>
+        <div style="margin-top:5px;">Dekripsi: <span class="formula">Pi = (Ci - Ki) mod 94</span></div>
+        <div style="margin-top:10px;color:var(--text-light);font-size:11px;">Pi=index plaintext &nbsp;|&nbsp; Ki=index kunci &nbsp;|&nbsp; Ci=index ciphertext</div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Enkripsi — VigenCrypt{% endblock %}
+{% block page_title %}Enkripsi File Excel{% endblock %}
+{% block page_subtitle %}Amankan data menggunakan Vigenere Cipher dengan 94 karakter{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <!-- FORM ENKRIPSI -->
+    <div>
+        <div class="card">
+            <div class="card-title">Upload & Enkripsi</div>
+
+            <div class="form-group">
+                <label class="form-label">File Excel (.xlsx)</label>
+                <div class="drop-zone" id="dropZone">
+                    <input type="file" id="fileInput" accept=".xlsx,.xls">
+                    <div class="drop-icon">📊</div>
+                    <div class="drop-text">Drag & drop file Excel di sini<br><span style="color:var(--accent);font-weight:600;">atau klik untuk memilih</span></div>
+                    <div class="drop-filename" id="fileName"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Kunci Enkripsi</label>
+                <div style="position:relative;">
+                    <input type="password" id="keyInput" class="form-input" placeholder="Masukkan kunci rahasia Anda..." style="padding-right:44px;">
+                    <button type="button" onclick="toggleKey()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-light);font-size:15px;line-height:1;">👁</button>
+                </div>
+                <div class="form-hint">⚠ Simpan kunci ini baik-baik. Dibutuhkan kembali saat dekripsi!</div>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;" id="btnEnkripsi" onclick="doEnkripsi()">
+                <span id="btnText">🔒 Enkripsi Sekarang</span>
+            </button>
+
+            <div class="result-box" id="resultBox">
+                <div>
+                    <div style="font-size:13.5px;font-weight:700;color:var(--accent2);">✓ Enkripsi Berhasil!</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:3px;" id="resultFilename"></div>
+                </div>
+                <a id="downloadLink" href="#" class="btn btn-success">↓ Unduh File</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- INFO PANEL -->
+    <div>
+        <div class="card" style="margin-bottom:16px;">
+            <div class="card-title">Cara Kerja</div>
+            <div class="step-item"><div class="step-num">1</div><div>Upload file Excel yang berisi data piutang pelanggan</div></div>
+            <div class="step-item"><div class="step-num">2</div><div>Masukkan kunci rahasia (kombinasi huruf, angka, simbol)</div></div>
+            <div class="step-item"><div class="step-num">3</div><div>Sistem mengenkripsi setiap sel menggunakan rumus Vigenere</div></div>
+            <div class="step-item" style="margin-bottom:0;"><div class="step-num">4</div><div>Semua sheet digabung jadi 1 sheet untuk keamanan tambahan</div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Formula Enkripsi</div>
+            <div class="algo-box">
+                <div>Formula: <span class="formula">Ci = (Pi + Ki) mod 94</span></div>
+                <div style="margin-top:10px;color:var(--text-light);font-size:11px;line-height:1.8;">
+                    Pi = index karakter plaintext<br>
+                    Ki = index karakter kunci<br>
+                    94 = total karakter yang didukung
+                </div>
+            </div>
+            <div style="margin-top:14px;background:var(--accent-light);border-radius:8px;padding:12px;font-family:var(--font-mono);font-size:11.5px;">
+                <div style="font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;font-family:var(--font);">Contoh</div>
+                <div>Plaintext: <strong style="color:var(--text);">TUNAI</strong></div>
+                <div>Kunci: <strong style="color:var(--accent);">HKA789</strong></div>
+                <div>Ciphertext: <strong style="color:var(--accent2);">koXGP</strong></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('drag-over');
+    fileInput.files = e.dataTransfer.files; updateFileName();
+});
+fileInput.addEventListener('change', updateFileName);
+
+function updateFileName() {
+    const f = fileInput.files[0];
+    document.getElementById('fileName').textContent = f ? `📄 ${f.name}` : '';
+}
+
+function toggleKey() {
+    const i = document.getElementById('keyInput');
+    i.type = i.type === 'password' ? 'text' : 'password';
+}
+
+async function doEnkripsi() {
+    const file = fileInput.files[0];
+    const key = document.getElementById('keyInput').value;
+    if (!file) { showToast('Pilih file terlebih dahulu!', 'error'); return; }
+    if (!key) { showToast('Kunci tidak boleh kosong!', 'error'); return; }
+
+    const btn = document.getElementById('btnEnkripsi');
+    btn.disabled = true;
+    document.getElementById('btnText').innerHTML = '<div class="spinner"></div> Mengenkripsi...';
+
+    const fd = new FormData();
+    fd.append('file', file); fd.append('key', key);
+
+    try {
+        const res = await fetch('/enkripsi', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.success) {
+            showToast(data.message, 'success');
+            document.getElementById('resultFilename').textContent = `File: enkripsi_${file.name}`;
+            document.getElementById('downloadLink').href = data.download;
+            document.getElementById('resultBox').classList.add('show');
+        } else {
+            showToast(data.message, 'error');
+        }
+    } catch(e) { showToast('Terjadi kesalahan. Coba lagi.', 'error'); }
+
+    btn.disabled = false;
+    document.getElementById('btnText').innerHTML = '🔒 Enkripsi Sekarang';
+}
+</script>
+{% endblock %}

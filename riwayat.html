@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Riwayat — VigenCrypt{% endblock %}
+{% block page_title %}Riwayat Aktivitas{% endblock %}
+{% block page_subtitle %}Semua aktivitas enkripsi dan dekripsi yang telah dilakukan{% endblock %}
+
+{% block topbar_right %}
+{% if history %}
+<button class="btn btn-danger" onclick="konfirmasiHapusSemua()" style="font-size:13px;">
+    🗑 Hapus Semua
+</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:0;">Total {{ history|length }} Aktivitas</div>
+        <div style="display:flex;gap:8px;">
+            <span class="badge badge-enkripsi">● Enkripsi</span>
+            <span class="badge badge-dekripsi">● Dekripsi</span>
+        </div>
+    </div>
+
+    {% if history %}
+    <table class="table" id="riwayatTable">
+        <thead>
+            <tr>
+                <th style="width:40px;">#</th>
+                <th>Waktu</th>
+                <th>Mode</th>
+                <th>File Asal</th>
+                <th>User</th>
+                <th>Unduh</th>
+                <th style="width:80px;text-align:center;">Hapus</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in history %}
+            <tr id="row-{{ loop.index0 }}">
+                <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-light);">{{ loop.index }}</td>
+                <td style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);white-space:nowrap;">{{ h.waktu }}</td>
+                <td><span class="badge badge-{{ h.mode }}">{{ h.mode }}</span></td>
+                <td style="color:var(--text);font-weight:500;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ h.filename }}</td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <div style="width:6px;height:6px;border-radius:50%;background:var(--accent2);flex-shrink:0;"></div>
+                        <span style="font-size:13px;color:var(--text-muted);">{{ h.user }}</span>
+                    </div>
+                </td>
+                <td>
+                    <a href="{{ url_for('download', filename=h.output) }}" class="btn btn-success" style="padding:5px 12px;font-size:12px;">↓ Unduh</a>
+                </td>
+                <td style="text-align:center;">
+                    <button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="konfirmasiHapus({{ loop.index0 }}, '{{ h.filename }}')">🗑</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div id="emptyState" style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+        <div style="font-size:48px;margin-bottom:14px;">📋</div>
+        <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px;">Belum Ada Riwayat</div>
+        <div style="font-size:13.5px;margin-bottom:22px;">Mulai dengan mengenkripsi file Excel pertama Anda</div>
+        <a href="{{ url_for('enkripsi') }}" class="btn btn-primary">🔒 Enkripsi File Sekarang</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- MODAL KONFIRMASI HAPUS SATU -->
+<div class="modal-overlay" id="modalHapus">
+    <div class="modal">
+        <div class="modal-icon" style="background:#fff7ed;">🗑️</div>
+        <div class="modal-title">Hapus Riwayat?</div>
+        <div class="modal-desc">
+            Anda akan menghapus riwayat untuk file <strong id="hapusNama"></strong>.<br>
+            File hasil unduhan juga akan ikut dihapus. Tindakan ini tidak dapat dibatalkan.
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="tutupModal('modalHapus')">Batal</button>
+            <button class="btn btn-danger" id="btnHapusKonfirm" onclick="eksekusiHapus()">Ya, Hapus</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL KONFIRMASI HAPUS SEMUA -->
+<div class="modal-overlay" id="modalHapusSemua">
+    <div class="modal">
+        <div class="modal-icon" style="background:var(--accent3-light);">⚠️</div>
+        <div class="modal-title" style="color:var(--accent3);">Hapus Semua Riwayat?</div>
+        <div class="modal-desc">
+            Semua riwayat aktivitas dan file hasil enkripsi/dekripsi akan <strong>dihapus permanen</strong>.<br><br>
+            Tindakan ini tidak dapat dibatalkan!
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="tutupModal('modalHapusSemua')">Batal</button>
+            <button class="btn btn-danger" onclick="eksekusiHapusSemua()">Ya, Hapus Semua</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let hapusIndex = -1;
+
+function tutupModal(id) {
+    document.getElementById(id).classList.remove('show');
+}
+
+// Klik luar modal
+document.querySelectorAll('.modal-overlay').forEach(m => {
+    m.addEventListener('click', function(e) {
+        if (e.target === this) this.classList.remove('show');
+    });
+});
+
+function konfirmasiHapus(idx, nama) {
+    hapusIndex = idx;
+    document.getElementById('hapusNama').textContent = nama;
+    document.getElementById('modalHapus').classList.add('show');
+}
+
+function konfirmasiHapusSemua() {
+    document.getElementById('modalHapusSemua').classList.add('show');
+}
+
+async function eksekusiHapus() {
+    if (hapusIndex < 0) return;
+    const btn = document.getElementById('btnHapusKonfirm');
+    btn.disabled = true; btn.textContent = 'Menghapus...';
+
+    try {
+        const res = await fetch(`/riwayat/hapus/${hapusIndex}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            tutupModal('modalHapus');
+            const row = document.getElementById(`row-${hapusIndex}`);
+            if (row) {
+                row.style.transition = 'all 0.3s';
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(20px)';
+                setTimeout(() => {
+                    row.remove();
+                    renumberRows();
+                    cekKosong();
+                }, 300);
+            }
+            showToast('Riwayat berhasil dihapus', 'success');
+        } else {
+            showToast('Gagal menghapus riwayat', 'error');
+        }
+    } catch(e) { showToast('Terjadi kesalahan', 'error'); }
+
+    btn.disabled = false; btn.textContent = 'Ya, Hapus';
+}
+
+async function eksekusiHapusSemua() {
+    try {
+        const res = await fetch('/riwayat/hapus-semua', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            tutupModal('modalHapusSemua');
+            showToast('Semua riwayat berhasil dihapus', 'success');
+            setTimeout(() => location.reload(), 1200);
+        } else {
+            showToast('Gagal menghapus riwayat', 'error');
+        }
+    } catch(e) { showToast('Terjadi kesalahan', 'error'); }
+}
+
+function renumberRows() {
+    const rows = document.querySelectorAll('#riwayatTable tbody tr');
+    rows.forEach((row, i) => {
+        row.id = `row-${i}`;
+        const firstCell = row.querySelector('td:first-child');
+        if (firstCell) firstCell.textContent = i + 1;
+        const hapusBtn = row.querySelector('button[onclick]');
+        if (hapusBtn) {
+            const nama = row.querySelector('td:nth-child(4)').textContent.trim();
+            hapusBtn.setAttribute('onclick', `konfirmasiHapus(${i}, '${nama}')`);
+        }
+    });
+}
+
+function cekKosong() {
+    const rows = document.querySelectorAll('#riwayatTable tbody tr');
+    if (rows.length === 0) location.reload();
+}
+</script>
+{% endblock %}
